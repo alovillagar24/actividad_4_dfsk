@@ -24,11 +24,11 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
-      - name: Ejecutar pruebas unitarias con Jest
+      - name: Ejecutar pruebas con Jest
         env:
           NODE_ENV: test
-          JWT_SECRET: ${{ secrets.JWT_SECRET || 'test_jwt_secret_key_12345' }}
-          MONGODB_URI: ${{ secrets.MONGODB_URI_TEST || secrets.MONGODB_URI }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          MONGODB_URI: ${{ secrets.MONGODB_URI_TEST }}
         run: npm test
 
   deploy:
@@ -45,4 +45,4 @@ jobs:
             exit 1
           fi
           curl -fsSL -X POST "$RENDER_DEPLOY_HOOK_URL"
-          echo "Despliegue solicitado correctamente en Render."
+          echo "Despliegue disparado en Render."
