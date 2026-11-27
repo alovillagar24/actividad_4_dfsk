@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestión de Productos</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f6f9;
+      margin: 0;
+      padding: 32px 16px;
+      color: #1f2937;
+    }
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 24px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+      margin-bottom: 24px;
+    }
+    h1, h2 {
+      margin-top: 0;
+    }
+    .grid-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      align-items: end;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+    }
+    label {
+      margin-bottom: 6px;
+      font-weight: 600;
+      font-size: 14px;
+      color: #374151;
+    }
+    input {
+      padding: 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    button {
+      padding: 9px 14px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background-color: #1d4ed8;
+      color: #ffffff;
+    }
+    .btn-secondary {
+      background-color: #6b7280;
+      color: #ffffff;
+    }
+    .btn-edit {
+      background-color: #d97706;
+      color: #ffffff;
+    }
+    .btn-danger {
+      background-color: #dc2626;
+      color: #ffffff;
+    }
+    .alert {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 14px;
+      display: none;
+    }
+    .alert-error {
+      background-color: #fee2e2;
+      color: #991b1b;
+      display: block;
+    }
+    .alert-success {
+      background-color: #dcfce7;
+      color: #166534;
+      display: block;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+    }
+    th, td {
+      text-align: left;
+      padding: 12px 10px;
+      border-bottom: 1px solid #e5e7eb;
+      font-size: 14px;
+    }
+    th {
+      background-color: #f9fafb;
+      color: #374151;
+    }
+    .row-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .empty-state {
+      text-align: center;
+      color: #6b7280;
+      padding: 20px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <h1>Gestión de Productos</h1>
+      <div class="row-actions">
+        <a href="/login.html"><button type="button" class="btn-secondary">Ir a Login</button></a>
+        <a href="/register.html"><button type="button" class="btn-secondary">Registro</button></a>
+        <button type="button" id="logoutBtn" class="btn-danger">Cerrar sesión</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 id="formTitle">Agregar producto</h2>
+      <form id="productForm">
+        <input type="hidden" id="productId" />
+        <div class="grid-form">
+          <div class="field">
+            <label for="name">Nombre</label>
+            <input id="name" type="text" required placeholder="Cuaderno Profesional" />
+          </div>
+          <div class="field">
+            <label for="description">Descripción</label>
+            <input id="description" type="text" placeholder="Pasta dura, 100 hojas" />
+          </div>
+          <div class="field">
+            <label for="price">Precio</label>
+            <input id="price" type="number" step="0.01" min="0" required placeholder="180.00" />
+          </div>
+          <div class="field">
+            <label for="stock">Stock</label>
+            <input id="stock" type="number" min="0" required placeholder="15" />
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="submit" id="submitBtn" class="btn-primary">Guardar producto</button>
+          <button type="button" id="cancelEditBtn" class="btn-secondary" style="display: none;">Cancelar edición</button>
+        </div>
+      </form>
+
+      <div id="statusMessage" class="alert"></div>
+    </div>
+
+    <div class="card">
+      <h2>Productos registrados</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Descripción</th>
+            <th>Precio</th>
+            <th>Stock</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="productsTableBody">
+          <tr>
+            <td colspan="5" class="empty-state">Cargando productos...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "/api/products";
+    const productForm = document.getElementById("productForm");
+    const productIdInput = document.getElementById("productId");
+    const nameInput = document.getElementById("name");
+    const descriptionInput = document.getElementById("description");
+    const priceInput = document.getElementById("price");
+    const stockInput = document.getElementById("stock");
+    const formTitle = document.getElementById("formTitle");
+    const submitBtn = document.getElementById("submitBtn");
+    const cancelEditBtn = document.getElementById("cancelEditBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const statusMessage = document.getElementById("statusMessage");
+    const productsTableBody = document.getElementById("productsTableBody");
+
+    function getToken() {
+      return localStorage.getItem("token");
+    }
+
+    function showMessage(text, isError) {
+      statusMessage.textContent = text;
+      statusMessage.className = isError ? "alert alert-error" : "alert alert-success";
+    }
+
+    function authHeaders() {
+      const token = getToken();
+      return {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      };
+    }
+
+    function resetForm() {
+      productIdInput.value = "";
+      productForm.reset();
+      formTitle.textContent = "Agregar producto";
+      submitBtn.textContent = "Guardar producto";
+      cancelEditBtn.style.display = "none";
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function fetchProducts() {
+      if (!getToken()) {
+        showMessage("Debes iniciar sesión primero para ver y administrar productos.", true);
+        productsTableBody.innerHTML =
+          '<tr><td colspan="5" class="empty-state">Sin token JWT. <a href="/login.html">Inicia sesión aquí</a>.</td></tr>';
+        return;
+      }
+
+      try {
+        const res = await fetch(API_URL, {
+          headers: authHeaders(),
+        });
+        const data = await res.json();
+
+        if (res.status === 401 || res.status === 403) {
+          localStorage.removeItem("token");
+          showMessage("Tu sesión expiró o el token no es válido. Inicia sesión nuevamente.", true);
+          productsTableBody.innerHTML =
+            '<tr><td colspan="5" class="empty-state">Sesión no autorizada. <a href="/login.html">Ir a login</a>.</td></tr>';
+          return;
+        }
+
+        if (!res.ok) {
+          showMessage(data.message || "Error al obtener los productos.", true);
+          productsTableBody.innerHTML =
+            '<tr><td colspan="5" class="empty-state">No se pudieron cargar los productos.</td></tr>';
+          return;
+        }
+
+        const list = Array.isArray(data) ? data : data.products || data.data || [];
+        renderProducts(list);
+      } catch (err) {
+        console.error("Error en fetchProducts:", err);
+        showMessage("Error de conexión al cargar productos.", true);
+        productsTableBody.innerHTML =
+          '<tr><td colspan="5" class="empty-state">Error al cargar productos.</td></tr>';
+      }
+    }
+
+    function renderProducts(products) {
+      if (!products.length) {
+        productsTableBody.innerHTML =
+          '<tr><td colspan="5" class="empty-state">No hay productos registrados todavía.</td></tr>';
+        return;
+      }
+
+      productsTableBody.innerHTML = products
+        .map((prod) => {
+          const id = prod._id || prod.id;
+          const encoded = encodeURIComponent(JSON.stringify(prod));
+          return `
+            <tr>
+              <td>${escapeHtml(prod.name)}</td>
+              <td>${escapeHtml(prod.description || "-")}</td>
+              <td>$${Number(prod.price ?? 0).toFixed(2)}</td>
+              <td>${Number(prod.stock ?? 0)}</td>
+              <td>
+                <div class="row-actions">
+                  <button type="button" class="btn-edit" onclick="startEdit('${encoded}')">Editar</button>
+                  <button type="button" class="btn-danger" onclick="deleteProduct('${id}')">Eliminar</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    window.startEdit = function (encodedProduct) {
+      const prod = JSON.parse(decodeURIComponent(encodedProduct));
+      productIdInput.value = prod._id || prod.id;
+      nameInput.value = prod.name || "";
+      descriptionInput.value = prod.description || "";
+      priceInput.value = prod.price ?? "";
+      stockInput.value = prod.stock ?? "";
+      formTitle.textContent = "Modificar producto";
+      submitBtn.textContent = "Actualizar producto";
+      cancelEditBtn.style.display = "inline-block";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    window.deleteProduct = async function (id) {
+      if (!confirm("¿Seguro que deseas eliminar este producto?")) return;
+
+      try {
+        const res = await fetch(`${API_URL}/${id}`, {
+          method: "DELETE",
+          headers: authHeaders(),
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+          showMessage(data.message || "No se pudo eliminar el producto.", true);
+          return;
+        }
+
+        if (productIdInput.value === id) {
+          resetForm();
+        }
+        showMessage("Producto eliminado correctamente.", false);
+        fetchProducts();
+      } catch (err) {
+        console.error("Error en deleteProduct:", err);
+        showMessage("Error de conexión al eliminar el producto.", true);
+      }
+    };
+
+    productForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      if (!getToken()) {
+        showMessage("Inicia sesión antes de guardar o modificar productos.", true);
+        return;
+      }
+
+      const payload = {
+        name: nameInput.value.trim(),
+        description: descriptionInput.value.trim(),
+        price: Number(priceInput.value),
+        stock: Number(stockInput.value),
+      };
+
+      const id = productIdInput.value;
+      const isEditing = Boolean(id);
+      const url = isEditing ? `${API_URL}/${id}` : API_URL;
+      const method = isEditing ? "PUT" : "POST";
+
+      try {
+        const res = await fetch(url, {
+          method,
+          headers: authHeaders(),
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          showMessage(data.message || "No se pudo guardar el producto.", true);
+          return;
+        }
+
+        resetForm();
+        showMessage(
+          isEditing ? "Producto actualizado correctamente." : "Producto agregado correctamente.",
+          false
+        );
+        fetchProducts();
+      } catch (err) {
+        console.error("Error en submit de producto:", err);
+        showMessage("Error de conexión al guardar el producto.", true);
+      }
+    });
+
+    cancelEditBtn.addEventListener("click", resetForm);
+
+    logoutBtn.addEventListener("click", () => {
+      localStorage.removeItem("token");
+      window.location.href = "/login.html";
+    });
+
+    fetchProducts();
+  </script>
+</body>
+</html>

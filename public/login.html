@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Acceso al Sistema</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f6f9;
+      display: flex;
+      justify-content: center;
+      padding: 40px 16px;
+      margin: 0;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 28px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    }
+    h1 {
+      margin-top: 0;
+      color: #1f2937;
+    }
+    .field {
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 600;
+      color: #374151;
+    }
+    input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      box-sizing: border-box;
+      font-size: 14px;
+    }
+    button {
+      width: 100%;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 6px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    .btn-primary {
+      background-color: #1d4ed8;
+      color: #ffffff;
+    }
+    .btn-danger {
+      background-color: #dc2626;
+      color: #ffffff;
+    }
+    .alert {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 14px;
+      display: none;
+    }
+    .alert-error {
+      background-color: #fee2e2;
+      color: #991b1b;
+      display: block;
+    }
+    .alert-success {
+      background-color: #dcfce7;
+      color: #166534;
+      display: block;
+    }
+    .footer-link {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 14px;
+    }
+    .footer-link a {
+      color: #059669;
+      text-decoration: none;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Acceso al Sistema</h1>
+
+    <form id="loginForm">
+      <div class="field">
+        <label for="loginEmail">Correo electrónico</label>
+        <input id="loginEmail" type="email" required placeholder="brunodiaz@gmail.com" />
+      </div>
+      <div class="field">
+        <label for="loginPassword">Contraseña</label>
+        <input id="loginPassword" type="password" required placeholder="••••••••" />
+      </div>
+      <button type="submit" class="btn-primary">Iniciar sesión</button>
+      <button type="button" id="logoutBtn" class="btn-danger">Cerrar sesión</button>
+    </form>
+
+    <div id="loginMessage" class="alert"></div>
+
+    <div class="footer-link">
+      <a href="/register.html">¿No tienes cuenta? Regístrate aquí</a>
+    </div>
+  </div>
+
+  <script>
+    const loginForm = document.getElementById("loginForm");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const loginMessage = document.getElementById("loginMessage");
+
+    function getToken() {
+      return localStorage.getItem("token");
+    }
+
+    function showMessage(text, isError) {
+      loginMessage.textContent = text;
+      loginMessage.className = isError ? "alert alert-error" : "alert alert-success";
+    }
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+
+      try {
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          showMessage(data.message || "Credenciales inválidas", true);
+          return;
+        }
+
+        if (data.token) {
+          localStorage.setItem("token", data.token);
+        }
+        showMessage("Sesión iniciada correctamente. Redirigiendo...", false);
+        window.location.href = "/products.html";
+      } catch (err) {
+        showMessage("Error al conectar con el servidor.", true);
+      }
+    });
+
+    logoutBtn.addEventListener("click", () => {
+      localStorage.removeItem("token");
+      showMessage("Sesión cerrada.", false);
+    });
+  </script>
+</body>
+</html>
