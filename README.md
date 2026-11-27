@@ -26,7 +26,7 @@ Aplicación web RESTful desarrollada con Node.js, Express, MongoDB Atlas y Mongo
 
 ---
 
-## 📁 Estructura del Proyecto
+## 📁 Estructura del proyecto
 
 ```text
 actividad_4_dfsk/
@@ -63,7 +63,7 @@ actividad_4_dfsk/
 
 ---
 
-## ⚙️ Requisitos Previos
+## ⚙️ Requisitos previos
 
 * Node.js v18+ o v20+
 * Cuenta activa en MongoDB Atlas
@@ -71,7 +71,7 @@ actividad_4_dfsk/
 
 ---
 
-## 💻 Instalación y Configuración Local
+## 💻 Instalación y configuración local
 
 1. **Clonar el repositorio:**
    ```bash
@@ -100,7 +100,7 @@ actividad_4_dfsk/
 
 ---
 
-## 🧪 Ejecución de Pruebas
+## 🧪 Ejecución de pruebas
 
 El proyecto cuenta con suites de pruebas unitarias e integración para verificar endpoints de autenticación y lógica CRUD.
 
